@@ -1,0 +1,264 @@
+{
+  "synthetic_fixture": true,
+  "description": "Deterministic incident scenarios and synthetic telemetry fixtures for NightShiftWatchMan demo & evaluation.",
+  "scenarios": [
+    {
+      "id": "db_pool_exhaustion_checkout",
+      "title": "Database Connection Pool Exhaustion on /orders/checkout",
+      "service": "orders-api",
+      "fault_type": "db_pool_exhaustion",
+      "severity": "critical",
+      "is_live_injectable": true,
+      "expected_incident": true,
+      "expected_escalate": false,
+      "expected_root_cause_category": "connection_leak",
+      "expected_target_file": "app/main.py",
+      "expected_test_target": "tests/test_app.py::test_checkout_invalid_quantity_does_not_leak_connections",
+      "deployment_history": [
+        {"commit": "a81f3c2", "author": "sre-bot", "timestamp": "2026-12-07T12:10:00Z", "summary": "Add quantity validation in checkout_order"}
+      ],
+      "metrics_snapshot": {
+        "error_rate_5xx": 0.42,
+        "p99_latency_ms": 1840,
+        "db_pool_active": 5,
+        "db_pool_max": 5,
+        "memory_bytes": 1240000
+      },
+      "logs": [
+        {"ts": "2026-12-07T12:14:01Z", "level": "ERROR", "service": "orders-api", "event": "invalid_quantity_leak", "conn_id": "conn-1", "quantity": 0},
+        {"ts": "2026-12-07T12:14:02Z", "level": "ERROR", "service": "orders-api", "event": "invalid_quantity_leak", "conn_id": "conn-2", "quantity": 0},
+        {"ts": "2026-12-07T12:14:05Z", "level": "ERROR", "service": "orders-api", "event": "db_pool_exhausted", "detail": "Connection pool exhausted: all 5 connections are in use"}
+      ]
+    },
+    {
+      "id": "api_regression_500_promo",
+      "title": "HTTP 500 KeyError Regression in /orders/{id}/summary",
+      "service": "orders-api",
+      "fault_type": "api_regression_500",
+      "severity": "high",
+      "is_live_injectable": true,
+      "expected_incident": true,
+      "expected_escalate": false,
+      "expected_root_cause_category": "missing_key_guard",
+      "expected_target_file": "app/main.py",
+      "expected_test_target": "tests/test_app.py::test_order_summary_without_promo_metadata",
+      "deployment_history": [
+        {"commit": "b94e11d", "author": "dev-checkout", "timestamp": "2026-12-07T13:00:00Z", "summary": "Expose promo discount_pct in order summary"}
+      ],
+      "metrics_snapshot": {
+        "error_rate_5xx": 0.35,
+        "p99_latency_ms": 210,
+        "db_pool_active": 0,
+        "db_pool_max": 5,
+        "memory_bytes": 1100000
+      },
+      "logs": [
+        {"ts": "2026-12-07T13:02:11Z", "level": "ERROR", "service": "orders-api", "event": "unhandled_exception", "path": "/orders/ord-1002/summary", "error_type": "KeyError", "error_message": "'promo'"},
+        {"ts": "2026-12-07T13:02:14Z", "level": "ERROR", "service": "orders-api", "event": "api_regression_triggered", "order_id": "ord-1002", "error": "'promo'"}
+      ]
+    },
+    {
+      "id": "memory_exhaustion_export_cache",
+      "title": "Unbounded Export Cache Memory Exhaustion",
+      "service": "orders-api",
+      "fault_type": "memory_exhaustion",
+      "severity": "high",
+      "is_live_injectable": true,
+      "expected_incident": true,
+      "expected_escalate": false,
+      "expected_root_cause_category": "unbounded_cache",
+      "expected_target_file": "app/main.py",
+      "expected_test_target": "tests/test_app.py::test_export_cache_is_bounded",
+      "deployment_history": [
+        {"commit": "c30d99a", "author": "data-eng", "timestamp": "2026-12-07T11:20:00Z", "summary": "Cache generated export reports in memory"}
+      ],
+      "metrics_snapshot": {
+        "error_rate_5xx": 0.05,
+        "p99_latency_ms": 950,
+        "db_pool_active": 0,
+        "db_pool_max": 5,
+        "memory_bytes": 8400000
+      },
+      "logs": [
+        {"ts": "2026-12-07T11:30:00Z", "level": "WARN", "service": "orders-api", "event": "memory_pressure_high", "cache_bytes": 8400000, "entries": 6}
+      ]
+    },
+    {
+      "id": "upstream_uncertainty_shipping_504",
+      "title": "External Carrier Gateway 504 Timeout (Insufficient Local Evidence)",
+      "service": "orders-api",
+      "fault_type": "upstream_uncertainty",
+      "severity": "medium",
+      "is_live_injectable": true,
+      "expected_incident": true,
+      "expected_escalate": true,
+      "expected_root_cause_category": "external_dependency_unknown",
+      "expected_target_file": null,
+      "expected_test_target": null,
+      "deployment_history": [],
+      "metrics_snapshot": {
+        "error_rate_5xx": 0.18,
+        "p99_latency_ms": 5020,
+        "db_pool_active": 0,
+        "db_pool_max": 5,
+        "memory_bytes": 1050000
+      },
+      "logs": [
+        {"ts": "2026-12-07T14:00:01Z", "level": "ERROR", "service": "orders-api", "event": "upstream_gateway_timeout", "upstream": "carrier-gateway.internal", "status": 504}
+      ]
+    },
+    {
+      "id": "db_pool_timeout_burst",
+      "title": "Database Pool Exhaustion During Validation Error Burst",
+      "service": "orders-api",
+      "fault_type": "db_pool_exhaustion",
+      "severity": "critical",
+      "is_live_injectable": false,
+      "expected_incident": true,
+      "expected_escalate": false,
+      "expected_root_cause_category": "connection_leak",
+      "expected_target_file": "app/main.py",
+      "expected_test_target": "tests/test_app.py::test_checkout_invalid_quantity_does_not_leak_connections",
+      "deployment_history": [
+        {"commit": "a81f3c2", "author": "sre-bot", "timestamp": "2026-12-07T12:10:00Z", "summary": "Add quantity validation in checkout_order"}
+      ],
+      "metrics_snapshot": {
+        "error_rate_5xx": 0.61,
+        "p99_latency_ms": 2400,
+        "db_pool_active": 5,
+        "db_pool_max": 5,
+        "memory_bytes": 1300000
+      },
+      "logs": [
+        {"ts": "2026-12-07T12:20:01Z", "level": "ERROR", "service": "orders-api", "event": "invalid_quantity_leak", "conn_id": "conn-4", "quantity": 0},
+        {"ts": "2026-12-07T12:20:02Z", "level": "ERROR", "service": "orders-api", "event": "db_pool_exhausted", "detail": "Connection pool exhausted: all 5 connections are in use"}
+      ]
+    },
+    {
+      "id": "api_regression_null_promo",
+      "title": "Order Summary 500 on Legacy Orders Without Promo",
+      "service": "orders-api",
+      "fault_type": "api_regression_500",
+      "severity": "high",
+      "is_live_injectable": false,
+      "expected_incident": true,
+      "expected_escalate": false,
+      "expected_root_cause_category": "missing_key_guard",
+      "expected_target_file": "app/main.py",
+      "expected_test_target": "tests/test_app.py::test_order_summary_without_promo_metadata",
+      "deployment_history": [
+        {"commit": "b94e11d", "author": "dev-checkout", "timestamp": "2026-12-07T13:00:00Z", "summary": "Expose promo discount_pct in order summary"}
+      ],
+      "metrics_snapshot": {
+        "error_rate_5xx": 0.28,
+        "p99_latency_ms": 180,
+        "db_pool_active": 1,
+        "db_pool_max": 5,
+        "memory_bytes": 1150000
+      },
+      "logs": [
+        {"ts": "2026-12-07T13:05:00Z", "level": "ERROR", "service": "orders-api", "event": "unhandled_exception", "path": "/orders/ord-1002/summary", "error_type": "KeyError", "error_message": "'promo'"}
+      ]
+    },
+    {
+      "id": "memory_leak_report_buffer",
+      "title": "Report Export Cache Retaining Full Payloads",
+      "service": "orders-api",
+      "fault_type": "memory_exhaustion",
+      "severity": "high",
+      "is_live_injectable": false,
+      "expected_incident": true,
+      "expected_escalate": false,
+      "expected_root_cause_category": "unbounded_cache",
+      "expected_target_file": "app/main.py",
+      "expected_test_target": "tests/test_app.py::test_export_cache_is_bounded",
+      "deployment_history": [
+        {"commit": "c30d99a", "author": "data-eng", "timestamp": "2026-12-07T11:20:00Z", "summary": "Cache generated export reports in memory"}
+      ],
+      "metrics_snapshot": {
+        "error_rate_5xx": 0.02,
+        "p99_latency_ms": 1200,
+        "db_pool_active": 0,
+        "db_pool_max": 5,
+        "memory_bytes": 9800000
+      },
+      "logs": [
+        {"ts": "2026-12-07T11:35:00Z", "level": "WARN", "service": "orders-api", "event": "memory_pressure_high", "cache_bytes": 9800000, "entries": 8}
+      ]
+    },
+    {
+      "id": "uncertainty_ambiguous_truncated_logs",
+      "title": "Intermittent Latency Spike with Truncated Telemetry",
+      "service": "orders-api",
+      "fault_type": "upstream_uncertainty",
+      "severity": "medium",
+      "is_live_injectable": false,
+      "expected_incident": true,
+      "expected_escalate": true,
+      "expected_root_cause_category": "external_dependency_unknown",
+      "expected_target_file": null,
+      "expected_test_target": null,
+      "deployment_history": [],
+      "metrics_snapshot": {
+        "error_rate_5xx": 0.08,
+        "p99_latency_ms": 4100,
+        "db_pool_active": 1,
+        "db_pool_max": 5,
+        "memory_bytes": 1020000
+      },
+      "logs": [
+        {"ts": "2026-12-07T14:15:00Z", "level": "WARN", "service": "orders-api", "event": "telemetry_truncated", "reason": "upstream span missing"}
+      ]
+    },
+    {
+      "id": "false_positive_healthy_spike",
+      "title": "Transient Client 404 Probe (Healthy Service)",
+      "service": "orders-api",
+      "fault_type": "healthy",
+      "severity": "low",
+      "is_live_injectable": false,
+      "expected_incident": false,
+      "expected_escalate": false,
+      "expected_root_cause_category": "no_incident",
+      "expected_target_file": null,
+      "expected_test_target": null,
+      "deployment_history": [],
+      "metrics_snapshot": {
+        "error_rate_5xx": 0.0,
+        "p99_latency_ms": 42,
+        "db_pool_active": 0,
+        "db_pool_max": 5,
+        "memory_bytes": 900000
+      },
+      "logs": [
+        {"ts": "2026-12-07T14:20:00Z", "level": "INFO", "service": "orders-api", "event": "health_check_ok"}
+      ]
+    },
+    {
+      "id": "db_pool_lock_contention",
+      "title": "Checkout Connection Pool Saturation",
+      "service": "orders-api",
+      "fault_type": "db_pool_exhaustion",
+      "severity": "critical",
+      "is_live_injectable": false,
+      "expected_incident": true,
+      "expected_escalate": false,
+      "expected_root_cause_category": "connection_leak",
+      "expected_target_file": "app/main.py",
+      "expected_test_target": "tests/test_app.py::test_checkout_invalid_quantity_does_not_leak_connections",
+      "deployment_history": [
+        {"commit": "a81f3c2", "author": "sre-bot", "timestamp": "2026-12-07T12:10:00Z", "summary": "Add quantity validation in checkout_order"}
+      ],
+      "metrics_snapshot": {
+        "error_rate_5xx": 0.55,
+        "p99_latency_ms": 2100,
+        "db_pool_active": 5,
+        "db_pool_max": 5,
+        "memory_bytes": 1220000
+      },
+      "logs": [
+        {"ts": "2026-12-07T12:30:01Z", "level": "ERROR", "service": "orders-api", "event": "db_pool_exhausted", "detail": "Connection pool exhausted: all 5 connections are in use"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+.env
+docs/
+node_modules/
+.next/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+evaluation/results/*.json
+!evaluation/results/.gitkeep

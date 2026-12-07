@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nightshift}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nightshift_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-nightshift}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nightshift} -d ${POSTGRES_DB:-nightshift}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  vulnerable-app:
+    build:
+      context: ../sandbox/vulnerable-app
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8001:8001"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    environment:
+      NIGHTSHIFT_ENV: ${NIGHTSHIFT_ENV:-development}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://nightshift:nightshift_dev@postgres:5432/nightshift}
+      VULNERABLE_APP_URL: http://vulnerable-app:8001
+      NIGHTSHIFT_SESSION_SECRET: ${NIGHTSHIFT_SESSION_SECRET:-dev-compose-session-secret-change-me}
+      NIGHTSHIFT_ADMIN_USER: ${NIGHTSHIFT_ADMIN_USER:-sre-admin}
+      NIGHTSHIFT_ADMIN_PASSWORD: ${NIGHTSHIFT_ADMIN_PASSWORD:-NightShiftDev!2026}
+      CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000"]'
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vulnerable-app:
+        condition: service_started
+
+  web:
+    build:
+      context: ../apps/web
+      dockerfile: Dockerfile
+      args:
+        BACKEND_INTERNAL_URL: http://backend:8000
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+
+volumes:
+  pgdata:
